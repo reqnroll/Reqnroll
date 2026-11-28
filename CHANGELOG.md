@@ -5,6 +5,7 @@
 
 ## Bug fixes:
 * Fix: GenerateFeatureFileCodeBehindTask fails with misleading DirectoryNotFoundException when ndjson output path exceeds Windows MAX_PATH (260)
+* Fix: Formatter output path placeholders `{buildNumber}`, `{revision}`, `{branch}` and `{tag}` fail every test with a NullReferenceException when no build server is recognized (e.g. a local run); they are now left unchanged (#1135)
 
 *Contributors of this release (in alphabetical order):* @clrudolphi
 
