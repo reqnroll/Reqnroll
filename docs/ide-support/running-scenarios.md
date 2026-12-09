@@ -17,7 +17,7 @@ Results only update from a run the IDE itself observed (see each tab below for w
 
 The lens resolves against the generated `<Feature>.feature.cs` test method, which only exists once
 the project has built at least once. Nothing appears above a scenario in a project that has never
-built successfully — build the project, and the lens appears without needing to reopen the file.
+built successfully — build the project and the lens appears without needing to reopen the file.
 ```
 
 ```{admonition} Scenario Outline runs every example row together
@@ -84,10 +84,23 @@ extension, then use its Test Explorer or its CodeLens on the generated test meth
 `<Feature>.feature.cs` to run and debug scenarios.
 ```
 
-An earlier version of this extension had its own `.feature`-side Run CodeLens with independent
-pass/fail tracking. It was removed after live use showed it added nothing C# Dev Kit's own
-discovery and Test Explorer integration didn't already cover, and having two separate run
-mechanisms was more confusing than helpful.
+### Breakpoints in `.feature` files
+
+You can set a breakpoint on a step in a `.feature` file (click in the gutter, or press F9) and
+debug the scenario with C# Dev Kit's **Debug Test**. The debugger stops at that step, and
+**Step Into** (F11) takes you to the step definition. This works because Reqnroll's generated test
+code maps each step back to its line in the `.feature` file, so the C# debugger treats the
+`.feature` file as source.
+
+- A breakpoint on a `Background:` step stops once for every scenario in the feature. A breakpoint on
+  a `Scenario Outline:` step stops once for every `Examples:` row.
+- Breakpoints on `Examples:` rows are never hit: a row is test data, not a step that runs.
+- **Rebuild after editing the `.feature` file.** Until you rebuild, the debugger uses the line
+  numbers from the last build, so an edit that moves steps up or down makes it stop at the wrong
+  line.
+- **Step Into** needs the C# extension's **Just My Code** option, which is on by default
+  (`csharp.debug.justMyCode`). With it off, F11 does not reach the step definition; set a breakpoint
+  in the step definition instead.
 
 ### Optional: read-only pass/fail CodeLens
 
@@ -134,7 +147,11 @@ Kit's own Test Explorer for results on those projects.
 ````{tab-item} Rider
 :sync: rider
 
-Above each scenario, an inline `▶ Run` lens runs the generated test directly (`dotnet test
+Rider shows its own test gutter marks next to each `Scenario:`, `Scenario Outline:` and `Feature:`
+line. Clicking it opens Rider's usual Run/Debug menu and shows pass/fail icons, and a run started from it
+appears in Rider's Unit Tests window. 
+
+Above each Rule, an inline `▶ Run` lens runs the generated tests directly (`dotnet test
 --filter`, scoped to that scenario's method). Once it's been run, the lens updates to `✓ Run` or
 `✗ Run` depending on the last outcome — and, for a Scenario Outline, each `Examples:` row is
 tracked individually, with the specific failed step named for a failing row.
@@ -147,17 +164,28 @@ scenario's lens, just over the whole container. `Background:` steps are never ru
 ![Run Scenarios lenses above the Feature, Rule and Scenario lines in Rider, with pass/fail glyphs](running-scenarios/running-scenarios-rider.gif)
 
 After a run, the step that failed gets a red failed-test icon in the editor gutter. Hovering it
-shows the traced step and the error text. The icon is located from Reqnroll's step trace, not the
-stack trace, so it points at the right step rather than the scenario's last one.
+shows the traced step and the error text. This applies to
+a run started from the inline lens, from a gutter mark, or from Rider's Unit Tests window.
 
-```{admonition} Run only — no Debug, no Test Runner tool window presence
-:class: warning
+**Breakpoints in `.feature` files.** You can set a breakpoint on a step in a `.feature` file
+(click in the gutter) and debug the scenario from its gutter mark or from the Unit Tests window.
+Rider stops at the step, and **Step Into** (F7) goes to the step definition. If the step has no
+ single step definition whose source is on this machine
+(it is undefined, ambiguous, or comes from a referenced assembly), Step Into behaves as it
+normally does in Rider.
 
-This lens only runs the test; there's no debug variant, and the run doesn't show up in Rider's
-native Unit Tests tool window — Rider's .NET test integration has no extension point this plugin
-can currently plug into for that. Treat it as a quick way to check one scenario without leaving the
-`.feature` file; for debugging, or for running/reviewing a whole suite, use Rider's own Test Runner
-against the generated test project directly.
+- A breakpoint on a `Background:` step stops in one scenario only, not in every scenario of the
+  feature. To stop in all of them, set the breakpoint in the step definition.
+- **Rebuild after editing the `.feature` file.** The debugger uses the line numbers from the
+  last build, so an edit that moves steps up or down makes it stop at the wrong line until
+  you rebuild.
+
+```{admonition} The inline lens only runs
+:class: note
+
+The inline lens only runs the test: there's no debug variant, and its run doesn't show up in
+Rider's Unit Tests tool window. To debug a scenario, or to run and review a whole suite, use the
+gutter mark or Rider's own Unit Tests window.
 ```
 
 ```{admonition} Microsoft.Testing.Platform projects

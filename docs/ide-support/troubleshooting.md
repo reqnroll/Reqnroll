@@ -18,6 +18,9 @@ below).
 * **All IDEs** — a project that targets more than one framework
   (`<TargetFrameworks>`) is analysed for a single target framework only. See
   [Multi-targeted projects](#multi-targeted-projects-use-a-single-target-framework).
+* **All IDEs** — while you edit a `.cs` file, binding attribute arguments are only understood
+  when they are plain string literals. See
+  [Bindings that use constants or other non-literal arguments](#bindings-that-use-constants-or-other-non-literal-arguments).
 
 ## A dialog explains why a rename, format or comment did nothing
 
@@ -58,6 +61,80 @@ listing the framework you want analysed first in `TargetFrameworks` selects it.
 
 Full support for multi-targeted projects is not planned for the Beta; the reasoning is recorded
 in [issue #1177](https://github.com/reqnroll/Reqnroll.IdeSupport/issues/1177).
+
+## Bindings that use constants or other non-literal arguments
+
+```{note}
+While you edit a `.cs` file, Reqnroll IDE Support reads its binding attributes from the source
+text alone, without compiling it. It only understands arguments written as a **string literal**
+(`"..."`, `@"..."` or `"""..."""`). A `const` reference, `nameof(...)`, a concatenation
+(`"a" + "b"`) or an interpolated string (`$"..."`) cannot be evaluated until the project is built.
+```
+
+**Before the project has been built**, a binding with such an argument is set aside until its value
+is known. For example, `[Given(Texts.Login)] public void UserLogsIn()` is never matched by its
+method name. You may see:
+
+* **"Undefined step" diagnostics.** Steps that match the constant's real text are reported as
+  undefined, with an offer to create a new step definition. They are not hidden, because a step
+  that really is undefined must stay visible.
+* **No CodeLens count, hover or navigation** for that binding.
+* **Scoped bindings and tagged hooks set aside.** The same applies to `[Scope(Tag = ...)]`,
+  `[Scope(Feature = ...)]` and `[Scope(Scenario = ...)]`, and to the tag arguments of hook
+  attributes such as `[BeforeScenario("...")]`. A hook whose `Order` is not a literal still
+  applies, but runs in the default order until the project is built.
+
+**After a successful build**, bindings come from the compiled assembly and have their real values.
+When you then edit the `.cs` file, the bindings keep those values, while their locations follow
+your edits. If you change the value of the constant itself, or replace an argument with a different
+constant, the editor keeps showing the value from the last build until you build again.
+
+This also holds when the build fails. If you delete or comment out the constant, the project no
+longer compiles, so no new assembly is produced, and the binding keeps the value from the last
+successful build: steps still match it and Go to Definition still goes to it. It is updated once a
+build succeeds again.
+
+A few bindings are set aside again once their file is open or edited, even after a build: a method
+with several binding attributes of the same kind whose arguments are not literals (the editor cannot
+tell which value belongs to which attribute), and a binding you have added since the last build.
+
+**Rename Step** cannot rewrite an attribute argument that is not a literal and reports that the
+step definition expression cannot be detected.
+
+**Workaround:** write the arguments as string literals, or build the project.
+
+## Settings for troubleshooting binding discovery
+
+Step definitions and hooks are discovered by a helper process, the *connector*, which loads
+your project's build output. Two settings in the `ide` section of `reqnroll.json`, and one
+environment variable, change how the connector runs. They are meant for investigating a
+discovery problem; leave them unset otherwise.
+
+```json
+"ide": {
+  "processorArchitecture": "x86",
+  "debugConnector": true
+}
+```
+
+* **`processorArchitecture`** (default `"autoDetect"`) — on Windows, a project that targets .NET
+  (not .NET Framework), or a custom connector (`bindingDiscovery.connectorPath`) that is a
+  `.dll`, is discovered through `dotnet.exe`. Set this to `"x86"` to use the 32-bit
+  `dotnet.exe` in `%ProgramFiles(x86)%\dotnet`, which must be installed. Every other value
+  (`"autoDetect"`, `"useSystem"`, `"x64"`, `"arm64"`) uses the one in `%ProgramW6432%\dotnet`
+  (normally `C:\Program Files\dotnet`). The setting has no effect on .NET Framework projects or
+  on Linux and macOS.
+* **`debugConnector`** (boolean, default `false`) — the connector asks for a debugger to be
+  attached as it starts (on Windows, the Just-In-Time debugger prompt), and writes its log
+  file `reqnroll-lsp-connector-<yyyyMMdd>-<pid>.log` to the
+  [logs folder](#where-are-the-logs-and-how-do-i-change-the-log-level). Discovery waits while
+  the prompt is open, but the language server stops waiting after two minutes and reports the
+  discovery as failed. If you only need the log, you don't need this setting: the connector
+  also writes it when the language server logs at `Info` level or more verbose, and when the
+  connector logs an error.
+* **`DEVEROOM_DEBUGCONNECTOR`** environment variable — set to `1` (any other value is ignored),
+  it does the same as `"debugConnector": true` for every project. Set it before starting the
+  IDE; the language server reads it from the environment it inherits from the IDE.
 
 ## Can I have both extensions installed at once?
 
@@ -159,6 +236,12 @@ dropdown), which comes to the front automatically on a warning or error. The
 pane shows a one-line summary of each message; the full details, including
 stack traces, are only in the log files above. The pane doesn't show the LSP
 server's logs — check those files directly.
+
+**Inspector trace (protocol problems):** off by default. Set the `REQNROLLVS_TRACE_SERVER`
+environment variable to `messages` (or `verbose`, `1`, `true`) before starting Visual Studio and
+it writes `reqnroll-vs-inspector-<timestamp>.log` under `%LOCALAPPDATA%\Reqnroll\logs\`, recording
+every message between Visual Studio and the language server. The file is never rotated and grows
+quickly with large `.feature` files, so turn it off again when done.
 
 **Changing the log level:** there's no in-product setting. A normal
 (released, VSIX-installed) build logs the LSP server at `Warning` level and the
@@ -304,24 +387,40 @@ prioritizing it.
 
 ## Where does telemetry data go?
 
+Our [privacy policy](https://github.com/reqnroll/Reqnroll.IdeSupport/blob/main/PRIVACY.md) covers what is
+collected, where it is stored, who can read it and how to turn it off. This section adds the technical detail.
+
 The extension sends anonymous usage and diagnostic telemetry to help the
 maintainers locate bugs and performance problems. It consists of event names,
 counts, flags, durations and coarse duration buckets, plus the IDE kind and
-extension/server versions. It never includes file paths, step text, test
+extension/server versions. Events carry an anonymous installation id, a random
+value generated for each installation of the extension on a machine (in VS Code,
+VS Code's own machine id); it does not identify you and is not created while
+telemetry is turned off. It never includes file paths, step text, test
 names or source content. Exception messages are scrubbed of paths, URLs and quoted text, and
 the stack trace sent with an error keeps only frames from Reqnroll IDE Support itself: any other
 type, including your own, is replaced by `[external]`. The exception's own type name is sent as it is.
-The telemetry includes a sampled `PerfSample` event (operation label, duration and duration
+The telemetry includes a sampled `Perf.Sample` event (operation label, duration and duration
 bucket) sent for about 5% of operations by default. The full list of events
 and properties is in the
 [telemetry events inventory](https://github.com/reqnroll/Reqnroll.IdeSupport/blob/main/docs/Telemetry-Events-Inventory.md).
+
+Usage statistics are sent only for a solution or workspace that uses Reqnroll. Until the
+language server finds a project that does (one with a Reqnroll package reference, a
+`Reqnroll.dll` next to its build output, or `"isReqnrollProject": true` in the `ide.reqnroll`
+section of its `reqnroll.json`), events are held back; they are sent once such a project is
+found, and dropped if none is. Events about a single project (it being opened, its bindings
+being discovered) are sent only for projects that use Reqnroll, contain `.feature` files or
+have step definitions or hooks; `isReqnrollProject` overrides this either way. Errors, the
+extension being installed or upgraded, and the language server failing to start or stopping
+unexpectedly are reported in any case.
 
 To opt out, set the environment variable `REQNROLL_TELEMETRY_ENABLED=0` for
 the IDE process; this works in Visual Studio, Rider and VS Code. VS Code also
 honors its own `telemetry.telemetryLevel` setting. Visual Studio and Rider do
 not currently consult their own IDE-level telemetry settings.
 
-`REQNROLL_PERF_TELEMETRY_SAMPLE` overrides only the `PerfSample` rate (a
+`REQNROLL_PERF_TELEMETRY_SAMPLE` overrides only the `Perf.Sample` rate (a
 fraction from 0 to 1; `0` or `off` disables just that event). To see exactly
 what would be sent, set `REQNROLL_TELEMETRY_DEBUG_LOG` to mirror every event
 to a local file.

@@ -21,12 +21,25 @@ the `.editorconfig` keys is needed. They feed the
 | `gherkin_indent_rule_children` | Indent child elements of Rule (Background, Scenario, Scenario Outline) | boolean | `false` |
 | `gherkin_indent_steps` | Indent steps in scenarios | boolean | `true` |
 | `gherkin_indent_and_steps` | Apply additional indentation to `And`/`But` steps in scenarios | boolean | `false` |
+| `gherkin_normalize_repeated_keywords` | Replace the keyword of a step that repeats the previous step's keyword (e.g. a second consecutive `Given`) with `And`. Set to `false` to keep keywords as written; steps already written as `And`/`But` are never changed | boolean | `true` |
 | `gherkin_indent_datatable` | Indent DataTable arguments within steps | boolean | `true` |
 | `gherkin_indent_docstring` | Indent DocString arguments within steps | boolean | `true` |
 | `gherkin_indent_examples` | Indent the Examples block in Scenario Outlines | boolean | `false` |
 | `gherkin_indent_examples_table` | Indent the Examples table within Examples blocks | boolean | `true` |
 | `gherkin_table_cell_padding_size` | Number of spaces to pad table cells on each side | integer | `1` |
 | `gherkin_table_cell_right_align_numeric_content` | Right-align numeric values in table cells | boolean | `true` |
+
+## Indentation
+
+The `gherkin_*` settings above decide *what* is indented. The indent itself (how wide one level
+is, and whether it uses spaces or a tab) is the one the editor uses for the file, which the IDE
+passes on when it asks for formatting. The formatted text uses the line endings already in the
+file.
+
+In **Visual Studio**, Format Document and Format Selection use the file's **indent size** and
+**tabs or spaces** setting: `indent_size` and `indent_style` from `.editorconfig` when they
+apply to the file, otherwise the tab settings under **Tools → Options → Text Editor**. The
+indent size is used, not the tab size (`tab_width`).
 
 ## Sample `.editorconfig` for Gherkin Files
 

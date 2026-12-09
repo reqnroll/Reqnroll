@@ -11,6 +11,13 @@ expressions that apply there:
 
 Selecting an entry navigates to the C# hook method.
 
+```{note}
+Tag and `[Scope]` filters are only understood when written as string literals, and a hook's
+`Order` only as an integer literal. A non-literal value, such as a constant, is dropped while you
+edit the `.cs` file, so a hook can be listed where it does not apply. See
+[Bindings that use constants or other non-literal arguments](../troubleshooting.md#bindings-that-use-constants-or-other-non-literal-arguments).
+```
+
 :::{tab-set}
 
 ```{tab-item} Visual Studio
@@ -52,6 +59,14 @@ You don't always need to invoke this explicitly — [Code Lens](../editing-featu
 shows hook-match counts inline above `Feature:`/`Scenario:` lines while
 you're reading the code, and clicking one opens the same picker filtered
 to that lens's own hook set.
+```
+
+```{note}
+A hook from a referenced binding assembly whose source is not on this machine (a DLL or NuGet
+package named in `bindingAssemblies` in `reqnroll.json`) is listed by **Find Hooks** in **Visual
+Studio** and opened the same way as a step definition; see
+[Step definitions in a referenced assembly](go-to-definition.md#step-definitions-in-a-referenced-assembly).
+The Code Lens picker, and Find Hooks in VS Code and Rider, leave such hooks out.
 ```
 
 ```{note}
