@@ -185,6 +185,14 @@ jobs:
         $newHeading = "# v${{ steps.versions.outputs.product_full_version }} - $releaseDate"
         $content = [System.IO.File]::ReadAllText("CHANGELOG.md").Replace("# [vNext]",$newHeading)
         [System.IO.File]::WriteAllText("CHANGELOG.md", $content)
+    # The runner images ship .NET SDK 11 next to SDK 10 and "dotnet" selects the highest one.
+    # SDK 11 fails packing Reqnroll.csproj with NU5118 (duplicate Reqnroll.Utils.pdb), see #1142.
+    # Temporary: pin the build to SDK 10 until that is fixed.
+    - name: Pin .NET SDK to 10.0.x
+      shell: pwsh
+      run: |
+        Set-Content -Path global.json -Value '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }'
+        dotnet --version
     - name: Restore dependencies
       run: dotnet restore
     - name: Build
