@@ -25,6 +25,9 @@ save required. Steps with no matching binding render in a distinct
 :sync: rider
 
 ![](syntax-highlighting/syntax-highlighting-rider.png)
+
+Rider colours a `.feature` file as soon as it opens, before the language server is ready, and
+spellchecks the text of its steps and comments.
 ```
 
 :::

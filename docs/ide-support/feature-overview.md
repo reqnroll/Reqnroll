@@ -57,7 +57,8 @@ the faster path since you don't have to invoke anything.
 
 | Feature | VS Code | Visual Studio | Rider |
 |---|:---:|:---:|:---:|
-| [Running Scenarios](running-scenarios.md) | ❌⁴ | ✅ | ⚠️⁵ |
+| [Running Scenarios](running-scenarios.md) | ❌⁴ | ✅ | ✅ |
+| [Breakpoints in `.feature` files](running-scenarios.md#breakpoints-in-feature-files) | ✅ | ✅ | ⚠️⁵ |
 
 ## Project Setup
 
@@ -84,10 +85,8 @@ the IDE's normal New File command and use the *Define missing step* quick fix to
 extension and use its own Test Explorer/CodeLens instead — see
 [Running Scenarios](running-scenarios.md).
 
-⁵ Rider's lens can only run a scenario, not debug it, and doesn't appear in
-Rider's native Unit Tests tool window. See
-[Running Scenarios](running-scenarios.md) for the details and the
-workaround for debugging.
+⁵ On Rider, a breakpoint on a `Background:` step stops in one scenario only. Set it in the step
+definition to stop in every scenario. See [Running Scenarios](running-scenarios.md).
 
 ```{admonition} Preview status
 :class: note

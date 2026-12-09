@@ -7,7 +7,9 @@ shortcut) re-indents the entire `.feature` file, providing consistent indentatio
 nesting level, normalized spacing around keywords, and blank lines between
 scenarios. Formatting rules are read from `.editorconfig` — see
 [Gherkin Formatting with EditorConfig](../editorconfig.md) for the full
-settings reference.
+settings reference. The width of one indent level, and whether it is made of
+spaces or a tab, come from the editor's own indent settings for the file; see
+[Indentation](../editorconfig.md#indentation).
 
 ## Table formatting
 

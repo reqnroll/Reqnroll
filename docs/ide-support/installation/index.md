@@ -51,6 +51,13 @@ for more.
 1. Open the Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`).
 2. Search for **"Reqnroll"** and install the Reqnroll extension.
 
+```{admonition} Does not run in Restricted Mode
+:class: note
+
+The extension does not run in a workspace you have not trusted (Restricted Mode). For such a
+folder the Extensions view shows it as disabled, with the reason. Trust the folder to enable it.
+```
+
 ```{admonition} Replaces the "Cucumber" extension recommendation
 :class: note
 
@@ -92,17 +99,16 @@ described in these docs.
 ```{admonition} Supported Rider version
 :class: note
 
-The plugin declares compatibility with Rider 2024.3 through 2026.2 and is built against 2024.3.5.
-Some features depend on the Rider version: the Gherkin outline and breadcrumbs need a Rider whose
-native Structure view renders language-server outlines, and on Rider 2026.2 the inlay hints cannot
-be switched off (see [Inlay Hints](../editing-features/inlay-hints.md)). The IntelliJ Platform LSP APIs this plugin
-depends on are still marked `@Experimental` upstream, so behavior can shift
+This plugin version is built for **Rider 2026.3** and declares compatibility with that release only.
+If you are still on Rider 2026.2 or earlier, keep the last plugin version built for it. The IntelliJ Platform
+LSP APIs that this plugin depends on are still marked `@Experimental` upstream, so behavior can shift
 on Rider SDK updates.
 ```
 
 **Confirm the server started.** After restarting, open a `.feature` file
 and check the Language Servers status widget for a **"Reqnroll"** entry
-confirming the server started.
+confirming the server started. If the language server crashes, the plugin restarts it
+automatically.
 
 ![The Rider status bar widget listing Reqnroll under Language Services](index/index-rider-status-widget.png)
 ````
