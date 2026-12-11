@@ -144,6 +144,78 @@ public class WebDriverSupport
 }
 ```
 
+### Inject a Playwright page for each scenario
+
+A suite can reuse a running Chromium browser while giving each scenario its own Playwright context and page. In the hook below, `@browser` scenarios get a fresh context with independent cookies and storage. Step definition classes can request `IPage` in their constructors. The after hook closes the scenario context and disconnects its client, leaving the Chromium process and its original tabs available.
+
+Install the `Microsoft.Playwright` package and set `TEST_BROWSER_CDP` to the browser-level CDP endpoint of a dedicated test browser. Keep the endpoint in your test runner's secret configuration. For a hosted Chromium instance, see the [virtual browser setup guide](https://cloudbrowser.tv/virtual-browser).
+
+```{code-block} csharp
+:caption: Playwright hooks for browser scenarios
+
+using System;
+using System.Threading.Tasks;
+using Microsoft.Playwright;
+using Reqnroll;
+using Reqnroll.BoDi;
+
+[Binding]
+public class ScenarioBrowserHooks
+{
+    private readonly IObjectContainer _container;
+    private IPlaywright? _playwright;
+    private IBrowser? _browser;
+    private IBrowserContext? _context;
+
+    public ScenarioBrowserHooks(IObjectContainer container)
+    {
+        _container = container;
+    }
+
+    [BeforeScenario("browser")]
+    public async Task ConnectAsync()
+    {
+        var endpoint = Environment.GetEnvironmentVariable("TEST_BROWSER_CDP")
+            ?? throw new InvalidOperationException("Set TEST_BROWSER_CDP before running browser scenarios.");
+
+        _playwright = await Playwright.CreateAsync();
+        try
+        {
+            _browser = await _playwright.Chromium.ConnectOverCDPAsync(endpoint, new() { NoDefaults = true, Timeout = 15_000 });
+        }
+        catch (PlaywrightException)
+        {
+            throw new InvalidOperationException("Could not connect to the Chromium test browser.");
+        }
+
+        _context = await _browser.NewContextAsync();
+        _container.RegisterInstanceAs<IPage>(await _context.NewPageAsync());
+    }
+
+    [AfterScenario("browser")]
+    public async Task DisconnectAsync()
+    {
+        try
+        {
+            if (_context != null)
+                await _context.CloseAsync();
+        }
+        finally
+        {
+            try
+            {
+                if (_browser != null)
+                    await _browser.CloseAsync();
+            }
+            finally
+            {
+                _playwright?.Dispose();
+            }
+        }
+    }
+}
+```
+
 ## Custom Dependency Injection Frameworks
 
 As mentioned above, the default Reqnroll container is `IObjectContainer` which is recommended for most scenarios. However, you may have situations where you need more control over the configuration of the dependency injection, or make use of an existing dependency injection configuration within the project you are testing, e.g. pulling in service layers for assisting with assertions in `Then` stages.
