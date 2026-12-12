@@ -44,6 +44,7 @@ namespace Reqnroll.Infrastructure
 
         private bool _testRunnerEndExecuted = false;
         private bool _testRunnerStartExecuted = false;
+        private bool _currentScenarioBlockStarted = false;
 
         public TestExecutionEngine(
             IStepFormatter stepFormatter,
@@ -188,6 +189,7 @@ namespace Reqnroll.Infrastructure
 
         public virtual async Task OnScenarioStartAsync()
         {
+            _currentScenarioBlockStarted = false;
             await _testThreadExecutionEventPublisher.PublishEventAsync(new ScenarioStartedEvent(FeatureContext, ScenarioContext));
 
             try
@@ -764,8 +766,12 @@ namespace Reqnroll.Infrastructure
 
             if (_contextManager.ScenarioContext.CurrentScenarioBlock != block)
             {
-                if (_contextManager.ScenarioContext.ScenarioExecutionStatus == ScenarioExecutionStatus.OK)
+                if (_currentScenarioBlockStarted)
                 {
+                    // Note: we fire the after block hooks also when the scenario has already failed (e.g. a step
+                    // definition threw), as long as the block was started. This mirrors the after step and after
+                    // scenario hooks, which also run for a failed scenario.
+                    _currentScenarioBlockStarted = false; // setting it before the call, because the call might throw an exception
                     // The 'OnBlockEndAsync' call might throw and exception if the related hook fails,
                     // but we can let the exception propagate to the caller, because in that case we don't 
                     // want to execute the next block anyway.
@@ -778,6 +784,7 @@ namespace Reqnroll.Infrastructure
                 {
                     // The 'OnBlockStartAsync' call might throw and exception if the related hook fails,
                     // but we can let the exception propagate to the caller.
+                    _currentScenarioBlockStarted = true; // setting it before the call, because the call might throw an exception
                     await OnBlockStartAsync(_contextManager.ScenarioContext.CurrentScenarioBlock);
                 }
             }

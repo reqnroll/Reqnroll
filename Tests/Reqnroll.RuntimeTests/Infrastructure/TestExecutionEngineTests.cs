@@ -631,6 +631,39 @@ public partial class TestExecutionEngineTests
     }
 
     [Fact]
+    public async Task Should_execute_after_scenario_block_when_step_definition_failed()
+    {
+        var testExecutionEngine = CreateTestExecutionEngine();
+        RegisterFailingStepDefinition();
+
+        var hookMock = CreateHookMock(_afterScenarioBlockEvents);
+
+        await testExecutionEngine.StepAsync(StepDefinitionKeyword.Given, null, "foo", null, null);
+        await FluentActions.Awaiting(() => testExecutionEngine.OnAfterLastStepAsync())
+                           .Should().ThrowAsync<InvalidOperationException>("the step error should be rethrown after the last step");
+
+        _methodBindingInvokerMock.Verify(i => i.InvokeBindingAsync(hookMock.Object, _contextManagerStub.Object, null, _testTracerStub.Object, It.IsAny<DurationHolder>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task Should_not_execute_after_scenario_block_for_block_that_never_started_when_step_definition_failed()
+    {
+        var testExecutionEngine = CreateTestExecutionEngine();
+        RegisterFailingStepDefinition();
+
+        var hookMock = CreateHookMock(_afterScenarioBlockEvents);
+
+        await testExecutionEngine.StepAsync(StepDefinitionKeyword.Given, null, "foo", null, null);
+        await testExecutionEngine.StepAsync(StepDefinitionKeyword.When, null, "foo", null, null);
+        await FluentActions.Awaiting(() => testExecutionEngine.OnAfterLastStepAsync())
+                           .Should().ThrowAsync<InvalidOperationException>("the step error should be rethrown after the last step");
+
+        // only the Given block was started (BeforeScenarioBlock fired), so its AfterScenarioBlock hook runs once when switching to the When block;
+        // the When block never started, so no second invocation happens at the end of the scenario
+        _methodBindingInvokerMock.Verify(i => i.InvokeBindingAsync(hookMock.Object, _contextManagerStub.Object, null, _testTracerStub.Object, It.IsAny<DurationHolder>()), Times.Once());
+    }
+
+    [Fact]
     public async Task Should_cleanup_step_context_when_before_scenario_block_hook_error()
     {
         var testExecutionEngine = CreateTestExecutionEngine();
