@@ -70,6 +70,23 @@ public class VariableSubstitutionServiceTests
     }
 
 
+    [Theory]
+    [InlineData("buildNumber")]
+    [InlineData("revision")]
+    [InlineData("branch")]
+    [InlineData("tag")]
+    public void ResolveOutputFilePathVariables_BuildMetadataVariableWithoutBuildServer_LeftUnchanged(string variableName)
+    {
+        // Arrange: no build server recognized (e.g. a local run)
+        _buildMetadataProviderMock.Setup(b => b.GetBuildMetadata()).Returns((BuildMetadata)null);
+        var sut = new VariableSubstitutionService(_environmentWrapperMock.Object, _clockMock.Object, _buildMetadataProviderMock.Object);
+        var input = $"results_{{{variableName}}}.txt";
+        // Act
+        var result = sut.ResolveTemplatePlaceholders(input);
+        // Assert
+        result.Should().Be(input);
+    }
+
     [Fact]
     public void ResolveOutputFilePathVariables_ReplacesEnvironmentVariable()
     {

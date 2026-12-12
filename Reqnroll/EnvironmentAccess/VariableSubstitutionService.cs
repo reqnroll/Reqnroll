@@ -52,10 +52,10 @@ public class VariableSubstitutionService : IVariableSubstitutionService
         var builtinVariableResolvers = new Dictionary<string, Func<string>>()
             {
                 { "timestamp", () => _clock.GetNowDateAndTime().ToString("yyyy-MM-dd_HH-mm-ss") },
-                { "buildNumber", () => _buildMetadata.BuildNumber },
-                { "revision", () => _buildMetadata.Revision },
-                { "branch", () => _buildMetadata.Branch },
-                { "tag", () => _buildMetadata.Tag }
+                { "buildNumber", () => _buildMetadata?.BuildNumber },
+                { "revision", () => _buildMetadata?.Revision },
+                { "branch", () => _buildMetadata?.Branch },
+                { "tag", () => _buildMetadata?.Tag }
             };
 
         if (builtinVariableResolvers.TryGetValue(variableName, out var resolver))
