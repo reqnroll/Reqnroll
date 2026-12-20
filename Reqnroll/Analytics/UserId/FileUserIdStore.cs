@@ -5,9 +5,7 @@ namespace Reqnroll.Analytics.UserId
 {
     public class FileUserIdStore : IUserUniqueIdStore
     {
-        private static readonly string appDataFolder = Environment.GetFolderPath(
-                                                                    Environment.SpecialFolder.ApplicationData);
-        public static readonly string UserIdFilePath = Path.Combine(appDataFolder, "Reqnroll", "userid");
+        public static readonly string UserIdFilePath = GetUserIdFilePath();
 
         private readonly Lazy<string> _lazyUniqueUserId;
         private readonly IFileService _fileService;
@@ -18,6 +16,16 @@ namespace Reqnroll.Analytics.UserId
             _fileService = fileService;
             _directoryService = directoryService;
             _lazyUniqueUserId = new Lazy<string>(FetchAndPersistUserId);
+        }
+
+        internal static string GetUserIdFilePath()
+        {
+            // On Linux the ApplicationData folder ($XDG_CONFIG_HOME or ~/.config) is returned as an empty string
+            // if it does not exist yet, and the path would become relative to the current directory.
+            var appDataFolder = Environment.GetFolderPath(
+                Environment.SpecialFolder.ApplicationData,
+                Environment.SpecialFolderOption.Create);
+            return Path.Combine(appDataFolder, "Reqnroll", "userid");
         }
 
         public string GetUserId()
