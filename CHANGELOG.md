@@ -6,7 +6,10 @@
 ## Bug fixes:
 * Fix: GenerateFeatureFileCodeBehindTask fails with misleading DirectoryNotFoundException when ndjson output path exceeds Windows MAX_PATH (260)
 
-*Contributors of this release (in alphabetical order):* @clrudolphi
+## Deprecations:
+* The unused `IUnitTestGeneratorProvider.MarkCodeMethodInvokeExpressionAsAwait` method has been deprecated and is going to be removed in v5. Use `CodeDomHelper.MarkCodeMethodInvokeExpressionAsAwait` instead. (#698)
+
+*Contributors of this release (in alphabetical order):* @clrudolphi, @davidsho
 
 # v3.3.4 - 2026-03-23
 
