@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll.Bindings;
 using Reqnroll.Bindings.Discovery;
@@ -194,7 +195,7 @@ namespace Reqnroll.Microsoft.Extensions.DependencyInjection
             services.AddTransient(sp => GetTestThreadDependency(sp, cm => cm.TestThreadContext.TestThreadContainer.Resolve<IReqnrollOutputHelper>()));
         }
 
-        private class RootServiceProviderContainer
+        private class RootServiceProviderContainer : IDisposable
         {
             public IServiceProvider ServiceProvider { get; }
             public ScopeLevelType Scoping { get; }
@@ -203,6 +204,21 @@ namespace Reqnroll.Microsoft.Extensions.DependencyInjection
             {
                 ServiceProvider = sp;
                 Scoping = scoping;
+            }
+
+            // The global container disposes this at the end of the test run, which disposes the singleton services.
+            public void Dispose()
+            {
+                if (ServiceProvider is IAsyncDisposable asyncDisposable)
+                {
+                    // Dispose() throws for services that only implement IAsyncDisposable. Task.Run avoids a deadlock
+                    // on a test framework's synchronization context.
+                    Task.Run(() => asyncDisposable.DisposeAsync().AsTask()).GetAwaiter().GetResult();
+                }
+                else
+                {
+                    (ServiceProvider as IDisposable)?.Dispose();
+                }
             }
         }
     }
